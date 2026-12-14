@@ -1,0 +1,111 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "tool-policy-test"
+dynamic = ["version"]
+description = "Zero-dependency regression tests for AI agent tool permissions: table tests, pytest plugin and permission diffs."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+authors = [{ name = "David Lee" }]
+keywords = [
+    "ai-agent",
+    "llm",
+    "tool-calling",
+    "mcp",
+    "rbac",
+    "permissions",
+    "policy-testing",
+    "pytest-plugin",
+    "tool-rbac",
+    "tooljigi",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Framework :: Pytest",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Security",
+    "Topic :: Software Development :: Testing",
+    "Typing :: Typed",
+]
+# No runtime dependencies. tool-rbac is needed only to test tool-rbac policies.
+dependencies = []
+
+[project.optional-dependencies]
+rbac = ["tool-rbac>=1.0"]
+
+[project.entry-points.pytest11]
+tool_policy_test = "tool_policy_test.pytest_plugin"
+
+[project.scripts]
+tool-policy-test = "tool_policy_test.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/DavidLeeeee/tool-policy-test"
+Repository = "https://github.com/DavidLeeeee/tool-policy-test"
+Issues = "https://github.com/DavidLeeeee/tool-policy-test/issues"
+Changelog = "https://github.com/DavidLeeeee/tool-policy-test/blob/main/CHANGELOG.md"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "pytest-cov>=6",
+    "ruff>=0.8",
+    "mypy>=1.13",
+    "tool-rbac>=1.0",
+]
+
+[tool.uv]
+default-groups = ["dev"]
+
+[tool.hatch.version]
+path = "src/tool_policy_test/_version.py"
+
+[tool.hatch.build.targets.sdist]
+include = ["src/tool_policy_test", "tests", "README.md", "LICENSE", "CHANGELOG.md", "SECURITY.md"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/tool_policy_test"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers --strict-config -p pytester"
+filterwarnings = ["error"]
+
+[tool.coverage.run]
+source = ["tool_policy_test"]
+branch = true
+omit = ["src/tool_policy_test/__main__.py"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF", "PT", "C4", "PIE", "RET", "TID"]
+ignore = ["S101"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S", "PT011", "PT018", "TID252"]
+"examples/**" = ["S", "T201"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+packages = ["tool_policy_test"]
+mypy_path = "src"

@@ -1,0 +1,7 @@
+policy = "tool-rbac.toml"
+
+[[case]]
+name = "wrong on purpose"
+roles = ["admin"]
+allow = ["delete_user"]
+deny = ["export_csv"]

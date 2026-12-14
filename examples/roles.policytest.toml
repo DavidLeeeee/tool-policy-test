@@ -1,0 +1,25 @@
+# Expectations for tool-rbac.toml. pytest collects every *.policytest.toml file.
+policy = "tool-rbac.toml"
+
+[[case]]
+name = "normal users only search and read"
+roles = ["normal"]
+allow = ["search_docs", "get_user", "get_order"]
+deny = ["update_order", "refund_order", "export_csv", "delete_user"]
+
+[[case]]
+name = "managers handle orders but cannot read user records"
+roles = ["manager"]
+allow = ["get_order", "update_order", "refund_order", "export_csv"]
+deny = ["get_user", "delete_user"]
+
+[[case]]
+name = "nobody deletes users, not even admins"
+roles = ["admin"]
+allow = ["export_csv", "refund_order"]
+deny = ["delete_user"]
+
+[[case]]
+roles = "auditor"
+allow = ["get_user", "export_csv"]
+deny = ["refund_order"]

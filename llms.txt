@@ -1,0 +1,15 @@
+# tool-policy-test
+
+> Zero-dependency Python package for regression-testing AI agent tool permissions. Table tests in `*.policytest.toml` (collected by pytest), a `run` CLI, and a `diff` command that fails CI when a policy change gives a role a tool it could not call before. Works with tool-rbac policies and tooljigi gate chains. Python 3.11+.
+
+Install: `pip install "tool-policy-test[rbac]"`.
+
+Expectation file: `policy = "path/to/tool-rbac.toml"` then `[[case]]` tables with `roles` (list), `allow` (tools that must be allowed), `deny` (tools that must be denied), optional `name`.
+
+CLI: `tool-policy-test run FILE...`; `tool-policy-test diff OLD NEW` or `diff --git-base origin/main NEW` (exit 1 if any role gained a tool; `--allow-widen` to accept; `--tool NAME` to check extra tools).
+
+Python: `assert_cases(rbac_decider("tool-rbac.toml"), [{"roles": ["viewer"], "deny": ["delete_user"]}])`; `jigi_decider(jigi)` for tooljigi; `function_decider(fn)` for any `fn(roles, tool) -> bool`.
+
+## Docs
+
+- [README](https://github.com/DavidLeeeee/tool-policy-test/blob/main/README.md)
