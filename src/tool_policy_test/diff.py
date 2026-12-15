@@ -13,6 +13,8 @@ from tool_policy_test.cases import PolicyTestError
 __all__ = ["Change", "PolicyDiff", "diff_policies", "git_show", "load_rbac_policy"]
 
 _WILDCARDS = ("*", "?")
+PROBE = "__probe__"
+"""Stands in for ``*`` when a wildcard pattern is turned into a tool name to check."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -21,6 +23,11 @@ class Change:
     tool: str
     before: str
     after: str
+    pattern: str | None = None
+    """Set when ``tool`` is a made-up name standing for every tool matching this pattern."""
+
+    def subject(self) -> str:
+        return f"tools matching {self.pattern!r} (checked as {self.tool!r})" if self.pattern else self.tool
 
 
 @dataclass(frozen=True, slots=True)
@@ -84,6 +91,17 @@ def _literals(policy: Any) -> set[str]:
     return names
 
 
+def _probes(policy: Any) -> dict[str, str]:
+    """A made-up tool name for every wildcard pattern: ``get_*`` -> ``get___probe__``."""
+    probes: dict[str, str] = {}
+    for role in policy.role_names:
+        rules = policy.rules(role)
+        for pattern in (*rules.allow_patterns, *rules.deny_patterns):
+            if any(w in pattern for w in _WILDCARDS):
+                probes[pattern.replace("*", PROBE).replace("?", "x")] = pattern
+    return probes
+
+
 def _has_wildcards(policy: Any) -> bool:
     return any(any(w in p for w in _WILDCARDS) for role in policy.role_names for p in policy.rules(role).allow_patterns)
 
@@ -92,19 +110,23 @@ def diff_policies(old: Any, new: Any, *, tools: Iterable[str] = ()) -> PolicyDif
     """Compare every role against every known tool, one role at a time.
 
     Tools come from both policies' ``tools`` lists, every literal name in their
-    rules, and *tools*. If a policy has no ``tools`` list and uses wildcards,
-    the result is marked incomplete.
+    rules, and *tools*. Every wildcard pattern also adds one made-up name that
+    only it matches in general (``get_*`` -> ``get___probe__``), so a role that
+    gains a wildcard is reported even when no listed tool matches it yet. If a
+    policy has no ``tools`` list and uses wildcards, the result is still marked
+    incomplete: two patterns can overlap in ways one probe per pattern misses.
     """
     roles = sorted(set(old.role_names) | set(new.role_names))
     names = set(old.tools or ()) | set(new.tools or ()) | _literals(old) | _literals(new) | set(tools)
+    probes = {name: pattern for name, pattern in {**_probes(old), **_probes(new)}.items() if name not in names}
     complete = all(p.tools is not None or not _has_wildcards(p) for p in (old, new)) or bool(set(tools))
     widened: list[Change] = []
     narrowed: list[Change] = []
     for role in roles:
-        for tool in sorted(names):
+        for tool in sorted(names | set(probes)):
             before, after = old.decide([role], tool), new.decide([role], tool)
             if before.allowed == after.allowed:
                 continue
-            change = Change(role, tool, _detail(before), _detail(after))
+            change = Change(role, tool, _detail(before), _detail(after), probes.get(tool))
             (widened if after.allowed else narrowed).append(change)
     return PolicyDiff(tuple(widened), tuple(narrowed), tuple(roles), tuple(sorted(names)), complete)

@@ -60,9 +60,11 @@ def _diff(args: argparse.Namespace) -> int:
 
     print(f"compared {label} -> {args.new}: {len(result.roles)} roles x {len(result.tools)} tools")
     for change in result.widened:
-        print(f"  + {change.role} may now call {change.tool}  (before: {change.before}; now: {change.after})")
+        print(f"  + {change.role} may now call {change.subject()}  (before: {change.before}; now: {change.after})")
     for change in result.narrowed:
-        print(f"  - {change.role} can no longer call {change.tool}  (before: {change.before}; now: {change.after})")
+        print(
+            f"  - {change.role} can no longer call {change.subject()}  (before: {change.before}; now: {change.after})"
+        )
     if not result.widened and not result.narrowed:
         print("  no permission changes")
     if not result.complete:

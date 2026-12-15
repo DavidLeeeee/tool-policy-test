@@ -77,3 +77,17 @@ def test_git_show(repo: Path) -> None:
         git_show("no-such-ref", repo / "tool-rbac.toml")
     with pytest.raises(PolicyTestError, match="invalid git ref"):
         git_show("--output=x", repo / "tool-rbac.toml")
+
+
+def test_a_new_wildcard_is_reported_even_without_matching_tools() -> None:
+    import tool_rbac
+
+    old = tool_rbac.Policy.from_dict({"version": 1, "roles": {"viewer": {"allow": ["get_user"]}}})
+    new = tool_rbac.Policy.from_dict({"version": 1, "roles": {"viewer": {"allow": ["get_*"], "deny": ["get_s?cret"]}}})
+    result = diff_policies(old, new)
+    assert [(c.role, c.tool, c.pattern) for c in result.widened] == [("viewer", "get___probe__", "get_*")]
+    assert result.widened[0].subject() == "tools matching 'get_*' (checked as 'get___probe__')"
+    assert not result.complete
+    back = diff_policies(new, old)
+    assert [c.pattern for c in back.narrowed] == ["get_*"]
+    assert diff_policies(new, new).widened == ()

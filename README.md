@@ -61,6 +61,8 @@ failed: 1 permission(s) widened (use --allow-widen if intended)
 
 Every role is checked against every known tool: both policies' `tools` lists, every literal name in their rules, and any `--tool`. A role that gains a tool fails the command; losing one only reports it. Compare two files directly with `tool-policy-test diff old.toml new.toml`.
 
+Every tool name in either policy is checked, and every wildcard pattern adds a probe name only it matches in general (`get_*` -> `get___probe__`), so a role that gains a wildcard is reported as `tools matching 'get_*'` even when no listed tool matches it yet. Declare `tools` in the policy (or pass `--tool`) for a complete check.
+
 GitHub Actions step (fetch the base branch first):
 
 ```yaml
@@ -83,6 +85,10 @@ def test_whole_chain(jigi):            # every tooljigi gate together
 ```
 
 `function_decider(fn)` wraps any `fn(roles, tool) -> bool`.
+
+## Stability
+
+From 1.0.0 this package follows [Semantic Versioning](https://semver.org/). The public API is everything exported in `__all__`, plus the `*.policytest.toml` format, the pytest plugin and the `tool-policy-test` CLI. Breaking changes come only in a new major version; something to be removed first warns (`DeprecationWarning`) for at least one minor release. Security fixes go to the latest minor release of the current major version (see [SECURITY.md](SECURITY.md)).
 
 ## License
 
