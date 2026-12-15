@@ -509,6 +509,7 @@ dev = [
     { name = "pytest-cov" },
     { name = "ruff" },
     { name = "tool-rbac" },
+    { name = "tooljigi" },
 ]
 
 [package.metadata]
@@ -521,16 +522,26 @@ dev = [
     { name = "pytest", specifier = ">=8" },
     { name = "pytest-cov", specifier = ">=6" },
     { name = "ruff", specifier = ">=0.8" },
-    { name = "tool-rbac", specifier = ">=1.0" },
+    { name = "tool-rbac", specifier = ">=1.1" },
+    { name = "tooljigi", specifier = ">=0.2" },
 ]
 
 [[package]]
 name = "tool-rbac"
-version = "1.0.0"
+version = "1.1.1"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/45/56/a0d7995b030b1dfec1980bb18324e7060c803449b84249ef771ae4930b4a/tool_rbac-1.0.0.tar.gz", hash = "sha256:345440ba597b06a25a4bce3125f8ec4163ebc491575a4238f1e7203164ea301f", size = 39524, upload-time = "2026-12-10T08:42:25.957Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/45/86/e0523493a869018d196ca8f60d00f9a0033ecb54906769736c6977008640/tool_rbac-1.1.1.tar.gz", hash = "sha256:a276dbf9d1c343c523d09000c7d0670a33b0eef3c03ee489628aa2654ad46de7", size = 42964, upload-time = "2026-12-15T02:26:00.183Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/b5/24/623191be9941bf03f4cc3b2ddfbbca797ccfaf1b52b425ece230cbe0361a/tool_rbac-1.0.0-py3-none-any.whl", hash = "sha256:9eb1951627836b3d2bb671420cfb41c1cb10cc990f0ae732c369a9bea30b4b8e", size = 29629, upload-time = "2026-12-10T08:42:24.796Z" },
+    { url = "https://files.pythonhosted.org/packages/1e/ff/651077620cb739c95c19b59b218988e68daa106cca68d4d8b411415bc440/tool_rbac-1.1.1-py3-none-any.whl", hash = "sha256:d2aed25d20b9bc80579e4d69ba4ba6c77d1110bf3b5ed5b04d4694e4e3f4d6f9", size = 31739, upload-time = "2026-12-15T02:25:59.137Z" },
+]
+
+[[package]]
+name = "tooljigi"
+version = "0.2.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/94/9a/9002dea29ec81a473a03b4cfedfcb981222c8fafce090f5cdfc7085512fd/tooljigi-0.2.0.tar.gz", hash = "sha256:14bd61f777d89fbcab01976b50bae4e8c46796ef40d8165c2f1f2a52ddd1668e", size = 44989, upload-time = "2026-12-14T08:44:03.205Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/51/48/e8c0cc0bacaa393d9df3d322cb1e083b543259b45ceb7b9c81811a75dd2e/tooljigi-0.2.0-py3-none-any.whl", hash = "sha256:ca9bf5c2e2db0dffefad24cd7ad071de5caded41b219b61c6a8841f77761e8fe", size = 30875, upload-time = "2026-12-14T08:44:02.113Z" },
 ]
 
 [[package]]

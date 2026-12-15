@@ -15,10 +15,21 @@ Release candidate for 1.0.0 (install with `pip install --pre`).
 - `diff` missed a role that gained a wildcard (`get_user` -> `get_*`) when no listed tool matched the
   new pattern. Every wildcard pattern now adds a probe name (`get___probe__`), reported as
   `tools matching 'get_*'`.
+- `diff` compared one role at a time, so a change only callers holding two roles see (one role's deny
+  removed, another role allowing the tool) was reported as "no permission changes". Pairs of roles
+  are now checked (`Change.roles`, `Change.who()`; `diff_policies(..., pairs=False)` for single roles).
+- `--tool` marked a diff of policies with wildcards as complete and hid the note; only `tools` lists
+  in both policies do now.
+- A case naming an unknown role or tool (`roles = ["viewr"]`, `deny = ["delete_usr"]`) passed; it now
+  fails (`strict_names = false` to allow). New `name_failures()`.
+
+### Added
+
+- `jigi_decider(..., args=...)`: arguments per tool, for chains with argument gates (tool-args).
 
 ### Stability
 
-From 1.0.0 this package follows Semantic Versioning; see "Stability" in the README.
+From 1.0.0 this package follows Semantic Versioning; see "Stability" in the README. SECURITY.md: the previous minor release also gets security fixes for six months; deprecation and Python support rules are written down.
 
 ## [0.1.0] - 2026-12-14
 

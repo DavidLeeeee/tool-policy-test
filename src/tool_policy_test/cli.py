@@ -60,15 +60,15 @@ def _diff(args: argparse.Namespace) -> int:
 
     print(f"compared {label} -> {args.new}: {len(result.roles)} roles x {len(result.tools)} tools")
     for change in result.widened:
-        print(f"  + {change.role} may now call {change.subject()}  (before: {change.before}; now: {change.after})")
+        print(f"  + {change.who()} may now call {change.subject()}  (before: {change.before}; now: {change.after})")
     for change in result.narrowed:
         print(
-            f"  - {change.role} can no longer call {change.subject()}  (before: {change.before}; now: {change.after})"
+            f"  - {change.who()} can no longer call {change.subject()}  (before: {change.before}; now: {change.after})"
         )
     if not result.widened and not result.narrowed:
         print("  no permission changes")
     if not result.complete:
-        print("  note: wildcard patterns may cover tools not checked; declare 'tools' or pass --tool")
+        print("  note: wildcard patterns may cover tools not checked; declare 'tools' in both policies")
     if result.widened and not args.allow_widen:
         print(f"failed: {len(result.widened)} permission(s) widened (use --allow-widen if intended)", file=sys.stderr)
         return 1

@@ -48,7 +48,10 @@ def test_wildcards_without_tools_list_are_incomplete(tmp_path: Path) -> None:
     a, b = policy(tmp_path, old, "a.toml"), policy(tmp_path, old, "b.toml")
     assert not diff_policies(a, b).complete
     result = diff_policies(a, b, tools=["get_user"])
-    assert result.complete and "get_user" in result.tools
+    # names passed with --tool are checked, but cannot stand for every tool a pattern may match
+    assert not result.complete and "get_user" in result.tools
+    listed = 'version = 1\ntools = ["get_user"]\n[roles.a]\nallow = ["get_*"]\n'
+    assert diff_policies(policy(tmp_path, listed, "c.toml"), policy(tmp_path, listed, "d.toml")).complete
 
 
 def test_load_from_text_and_json(tmp_path: Path) -> None:
@@ -91,3 +94,29 @@ def test_a_new_wildcard_is_reported_even_without_matching_tools() -> None:
     back = diff_policies(new, old)
     assert [c.pattern for c in back.narrowed] == ["get_*"]
     assert diff_policies(new, new).widened == ()
+
+
+def test_a_widening_only_role_pairs_see_is_reported() -> None:
+    """Re-review P2: dropping one role's deny widens callers who also hold an allowing role."""
+    import tool_rbac
+
+    roles = {"exporter": {"allow": ["export_data"]}, "restricted": {"allow": ["get_*"], "deny": ["export_data"]}}
+    old = tool_rbac.Policy.from_dict({"version": 1, "tools": ["export_data", "get_user"], "roles": roles})
+    loose = {**roles, "restricted": {"allow": ["get_*"]}}
+    new = tool_rbac.Policy.from_dict({"version": 1, "tools": ["export_data", "get_user"], "roles": loose})
+    result = diff_policies(old, new)
+    assert [(c.role, c.tool, c.roles) for c in result.widened] == [
+        ("exporter + restricted", "export_data", ("exporter", "restricted"))
+    ]
+    assert result.widened[0].who() == "callers holding exporter + restricted"
+    assert [(c.role, c.tool) for c in diff_policies(new, old).narrowed] == [("exporter + restricted", "export_data")]
+    assert diff_policies(old, new, pairs=False).widened == ()
+
+
+def test_a_pair_change_that_one_role_explains_is_not_repeated() -> None:
+    import tool_rbac
+
+    old = tool_rbac.Policy.from_dict({"version": 1, "roles": {"a": {"allow": ["x"]}, "b": {"allow": ["y"]}}})
+    new = tool_rbac.Policy.from_dict({"version": 1, "roles": {"a": {"allow": ["x", "y"]}, "b": {"allow": ["y"]}}})
+    result = diff_policies(old, new)
+    assert [(c.role, c.tool) for c in result.widened] == [("a", "y")]

@@ -12,7 +12,7 @@ __all__ = ["ENGINES", "Case", "CaseFile", "PolicyTestError", "load_cases"]
 
 ENGINES = ("tool-rbac",)
 MAX_FILE_BYTES = 1_048_576
-_TOP_KEYS = frozenset({"policy", "engine", "case"})
+_TOP_KEYS = frozenset({"policy", "engine", "strict_names", "case"})
 _CASE_KEYS = frozenset({"name", "roles", "allow", "deny"})
 
 
@@ -57,6 +57,8 @@ class CaseFile:
     """Absolute path of the policy under test."""
     engine: str
     cases: tuple[Case, ...]
+    strict_names: bool = True
+    """Fail a case that names a role or tool the policy does not know (a typo passes silently otherwise)."""
 
 
 def _strings(value: object, *, where: str) -> list[str]:
@@ -91,6 +93,9 @@ def load_cases(path: str | os.PathLike[str]) -> CaseFile:
     engine = data.get("engine", "tool-rbac")
     if engine not in ENGINES:
         raise PolicyTestError(f"{fspath}: unknown engine {engine!r}; supported: {list(ENGINES)}")
+    strict = data.get("strict_names", True)
+    if not isinstance(strict, bool):
+        raise PolicyTestError(f"{fspath}: 'strict_names' must be true or false")
     entries = data.get("case")
     if not isinstance(entries, list) or not entries:
         raise PolicyTestError(f"{fspath}: add at least one [[case]]")
@@ -120,7 +125,7 @@ def load_cases(path: str | os.PathLike[str]) -> CaseFile:
         except PolicyTestError as exc:
             raise PolicyTestError(f"{where}: {exc}") from None
     base = os.path.dirname(os.path.abspath(fspath))
-    return CaseFile(fspath, os.path.normpath(os.path.join(base, policy)), engine, tuple(cases))
+    return CaseFile(fspath, os.path.normpath(os.path.join(base, policy)), engine, tuple(cases), strict)
 
 
 def cases_from(items: Iterable[Case | dict[str, Any]]) -> tuple[Case, ...]:

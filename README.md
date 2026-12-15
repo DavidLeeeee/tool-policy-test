@@ -46,6 +46,8 @@ policy tool-rbac.toml
 
 Or run them without pytest: `tool-policy-test run roles.policytest.toml` (exit 1 on failure).
 
+A case that names a role or tool the policy does not know fails (`unknown role 'viewr'`, `unknown tool 'delete_usr'`): a typo in a `deny` list would otherwise pass, because an unknown tool is denied anyway. A tool is known when it is in the policy's `tools` list, or (without one) when some rule names or matches it. Set `strict_names = false` at the top of the file to test names the policy does not mention on purpose.
+
 ## Permission diff (for CI)
 
 ```bash
@@ -61,7 +63,9 @@ failed: 1 permission(s) widened (use --allow-widen if intended)
 
 Every role is checked against every known tool: both policies' `tools` lists, every literal name in their rules, and any `--tool`. A role that gains a tool fails the command; losing one only reports it. Compare two files directly with `tool-policy-test diff old.toml new.toml`.
 
-Every tool name in either policy is checked, and every wildcard pattern adds a probe name only it matches in general (`get_*` -> `get___probe__`), so a role that gains a wildcard is reported as `tools matching 'get_*'` even when no listed tool matches it yet. Declare `tools` in the policy (or pass `--tool`) for a complete check.
+Every tool name in either policy is checked, and every wildcard pattern adds a probe name only it matches in general (`get_*` -> `get___probe__`), so a role that gains a wildcard is reported as `tools matching 'get_*'` even when no listed tool matches it yet. Declare `tools` in both policies for a complete check; without them the output ends with a note (`--tool` adds names but cannot make the check complete).
+
+Pairs of roles are checked too, because a deny in one role takes away what another role allows: removing `restricted`'s deny of `export_data` widens callers holding `exporter` **and** `restricted`, while neither role alone changes. Such a change is reported as `callers holding exporter + restricted` (and fails the command like any widening). With deny-wins rules, checking pairs finds every change of any larger set of roles.
 
 GitHub Actions step (fetch the base branch first):
 
@@ -84,11 +88,11 @@ def test_whole_chain(jigi):            # every tooljigi gate together
     assert_cases(jigi_decider(jigi), [{"roles": ["viewer"], "deny": ["delete_user"]}])
 ```
 
-`function_decider(fn)` wraps any `fn(roles, tool) -> bool`.
+`jigi_decider` checks each call with empty arguments; gates that judge arguments (tool-args) need real ones: `jigi_decider(jigi, args={"read_file": {"path": "docs/a.md"}})` (or a function of the tool name). `function_decider(fn)` wraps any `fn(roles, tool) -> bool`.
 
 ## Stability
 
-From 1.0.0 this package follows [Semantic Versioning](https://semver.org/). The public API is everything exported in `__all__`, plus the `*.policytest.toml` format, the pytest plugin and the `tool-policy-test` CLI. Breaking changes come only in a new major version; something to be removed first warns (`DeprecationWarning`) for at least one minor release. Security fixes go to the latest minor release of the current major version (see [SECURITY.md](SECURITY.md)).
+From 1.0.0 this package follows [Semantic Versioning](https://semver.org/). The public API is everything exported in `__all__`, plus the `*.policytest.toml` format, the pytest plugin and the `tool-policy-test` CLI. Breaking changes come only in a new major version; something to be removed first warns (`DeprecationWarning`) for at least one minor release. Security fixes go to the latest minor release, and for six months to the one before it (see [SECURITY.md](SECURITY.md)).
 
 ## License
 

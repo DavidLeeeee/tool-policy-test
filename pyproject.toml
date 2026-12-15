@@ -62,7 +62,8 @@ dev = [
     "pytest-cov>=6",
     "ruff>=0.8",
     "mypy>=1.13",
-    "tool-rbac>=1.0",
+    "tool-rbac>=1.1",
+    "tooljigi>=0.2",
 ]
 
 [tool.uv]

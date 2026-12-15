@@ -13,7 +13,7 @@ from typing import Any
 import pytest
 
 from tool_policy_test.cases import Case, CaseFile, PolicyTestError, load_cases
-from tool_policy_test.runner import Failure, decider_for, format_failures, run_cases
+from tool_policy_test.runner import Failure, _policy, decider_for, format_failures, name_failures, run_cases
 
 SUFFIX = ".policytest.toml"
 
@@ -48,7 +48,8 @@ class PolicyCaseItem(pytest.Item):
         self.case_file = case_file
 
     def runtest(self) -> None:
-        failures = run_cases(decider_for(self.case_file), [self.case])
+        failures = name_failures(_policy(self.case_file), [self.case]) if self.case_file.strict_names else []
+        failures += run_cases(decider_for(self.case_file), [self.case])
         if failures:
             raise PolicyExpectationError(failures)
 

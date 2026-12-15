@@ -7,7 +7,7 @@ only when you test them, and only through their public API.
 from __future__ import annotations
 
 import os
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
@@ -51,19 +51,34 @@ def rbac_decider(policy: object) -> Decider:
     return run
 
 
-def jigi_decider(jigi: object, *, principal: Callable[[tuple[str, ...]], Any] | None = None) -> Decider:
+def jigi_decider(
+    jigi: object,
+    *,
+    principal: Callable[[tuple[str, ...]], Any] | None = None,
+    args: Mapping[str, Mapping[str, Any]] | Callable[[str], Mapping[str, Any]] | None = None,
+) -> Decider:
     """Test a tooljigi ``Jigi`` (all its gates together).
 
     By default the caller is ``{"roles": [...]}``; pass ``principal=`` to build
-    something else from the roles.
+    something else from the roles. Each call is checked with empty arguments unless
+    ``args`` gives them: ``{"read_file": {"path": "docs/a.md"}}`` or a function of the
+    tool name. Gates that judge arguments (tool-args) need realistic ones, or an
+    ``allow`` expectation fails for the wrong reason.
     """
     check = getattr(jigi, "check", None)
     if not callable(check):
         raise TypeError("expected a tooljigi Jigi")
     build = principal or (lambda roles: {"roles": list(roles)})
+    table = args if isinstance(args, Mapping) else None
+    func = args if callable(args) else None
+
+    def arguments(tool: str) -> Mapping[str, Any]:
+        if func is not None:
+            return func(tool)
+        return table.get(tool, {}) if table is not None else {}
 
     def run(roles: tuple[str, ...], tool: str) -> Verdict:
-        decision = check(tool, {}, principal=build(roles))
+        decision = check(tool, arguments(tool), principal=build(roles))
         verdict = getattr(decision.verdict, "value", decision.verdict)
         return Verdict(bool(decision.allowed), f"{verdict} by {decision.gate}: {decision.reason}")
 
